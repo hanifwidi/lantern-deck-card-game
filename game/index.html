@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LANTERN DECK — 36 Cards, 8 Stations, Light 5 to Win</title>
+<link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<main id="app" aria-label="Lantern Deck card duel">
+  <header id="hud">
+    <div class="brand">
+      <div class="brand-title">🏮 LANTERN DECK</div>
+      <div class="brand-sub">36 CARDS · 8 STATIONS · LIGHT 5 TO WIN</div>
+    </div>
+    <div class="scoreboard" aria-label="Stations lit">
+      <div class="score you"><span class="who">YOU</span><span id="you-dots" class="dots"></span><b id="you-count">0/5</b></div>
+      <div class="score rival"><span class="who">RIVAL</span><span id="rival-dots" class="dots"></span><b id="rival-count">0/5</b></div>
+    </div>
+    <div class="hud-meta">
+      <span id="turn-pill" class="pill">TURN 1</span>
+      <span id="energy-pill" class="pill energy">⚡ 3/3</span>
+      <span id="seed-pill" class="pill dim" title="Seeded shuffle — same seed, same deal. Fair and visible.">SEED 1</span>
+    </div>
+    <nav class="hud-btns">
+      <button id="btn-duel" class="btn primary">⚔ Duel</button>
+      <button id="btn-draft" class="btn">🃏 Draft</button>
+      <button id="btn-puzzle" class="btn">🧩 Daily Puzzle</button>
+      <button id="btn-collection" class="btn">📖 36 Cards</button>
+      <button id="btn-help" class="btn">?</button>
+      <button id="btn-sound" class="btn" aria-label="Toggle sound">🔊</button>
+    </nav>
+  </header>
+
+  <section id="rival-bar">
+    <div class="rival-id"><span id="rival-icon">🔥</span><div><b id="rival-name">Flame Rival</b><small id="rival-blurb">A fair, sharp duelist</small></div></div>
+    <div id="rival-hand" aria-label="Rival hand (face down)"></div>
+    <div id="intent" role="status">🎯 Rival intent appears here — always honest</div>
+    <label class="ai-pick">Rival
+      <select id="ai-level">
+        <option value="spark">✦ Spark</option>
+        <option value="flame" selected>🔥 Flame</option>
+        <option value="aurora">🌌 Aurora</option>
+      </select>
+    </label>
+  </section>
+
+  <section id="stations" aria-label="Eight stations"></section>
+
+  <section id="table-bar">
+    <div id="hint" role="status">Pick a card, then a station. 🔥 burns 🏮 · 🏮 locks 🌀 · 🌀 douses 🔥</div>
+    <div id="log" aria-label="Duel log"></div>
+    <div class="table-btns">
+      <button id="btn-undo" class="btn">↩ Undo</button>
+      <button id="btn-end" class="btn primary big">END TURN ▶</button>
+    </div>
+  </section>
+
+  <section id="hand" aria-label="Your hand"></section>
+</main>
+
+<div id="banner" aria-hidden="true"><div id="banner-text">STATION LIT!</div><div id="banner-sub"></div></div>
+<div id="modal" hidden><div id="modal-card" role="dialog" aria-modal="true"></div></div>
+<p id="status" role="status" aria-live="polite" class="sr-only"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
