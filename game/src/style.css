@@ -85,6 +85,8 @@ body {
 #table-bar { display: flex; align-items: center; gap: 14px; margin-top: 11px; }
 #hint { font-size: 16.5px; font-weight: 800; color: #ffe9a8; flex: 1.2; }
 #log { flex: 1; font-size: 13px; color: #c9c9ff; max-height: 44px; overflow: hidden; text-align: right; }
+#log .log-player { color: #ffd97a; }
+#log .log-rival { color: #7fd8ea; }
 .table-btns { display: flex; gap: 8px; }
 
 /* ---------- Hand / cards ---------- */
