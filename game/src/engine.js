@@ -195,14 +195,8 @@ export function playCard(state, side, cardId, stationIdx, rng = mulberry32(state
     st.guard = Math.max(1, st.guard - chip);
     me.discard.push(cardId);
     if (side === 'player') state.streak = 0;
-    if (card.effect === 'splash') {
-      for (const n of [stationIdx - 1, stationIdx + 1]) {
-        const nb = state.stations[n];
-        if (nb && !nb.owner) nb.guard = Math.max(1, nb.guard - 1);
-      }
-    }
   }
-  if (card.effect === 'splash' && kind !== 'chipped') {
+  if (card.effect === 'splash') {
     for (const n of [stationIdx - 1, stationIdx + 1]) {
       const nb = state.stations[n];
       if (nb && nb.owner !== side) nb.guard = Math.max(1, nb.guard - 1);
@@ -305,7 +299,10 @@ export function rivalTurn(state, skill = 0.7) {
     const pick = rng() < skill ? plays[0]
       : plays[Math.floor(rng() * Math.min(4, plays.length))];
     // A weak rival sometimes holds a winning card back — never cheats up.
-    if (skill < 0.5 && pick.wins && rng() < 0.35) break;
+    // But never the telegraphed intent card: the intent icon must not lie.
+    const isIntentPlay = events.length === 0 && state.intent
+      && pick.station === state.intent.station && pick.cardId === state.intent.cardId;
+    if (skill < 0.5 && pick.wins && !isIntentPlay && rng() < 0.35) break;
     const ev = playCard(state, 'rival', pick.cardId, pick.station, rng);
     if (!ev) break;
     events.push(ev);

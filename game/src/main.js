@@ -58,6 +58,8 @@ function cardEl(card, { keyHint = '', playMe = false } = {}) {
   const el = document.createElement('button');
   el.className = `card ${card.suit}`;
   el.dataset.cardId = card.id;
+  el.setAttribute('aria-label',
+    `${card.name}, ${SUITS[card.suit].name}, cost ${card.cost} energy, power ${card.power}. ${card.text}.`);
   const suit = SUITS[card.suit];
   const beats = SUITS[suit.beats];
   el.innerHTML = `
@@ -75,9 +77,11 @@ function cardEl(card, { keyHint = '', playMe = false } = {}) {
 }
 
 function bestFirstPlay() {
-  const plays = legalPlays(state, 'player').filter((p) => p.wins);
+  const plays = legalPlays(state, 'player')
+    .filter((p) => p.wins && state.stations[p.station].owner !== 'player');
   if (!plays.length) return null;
-  plays.sort((a, b) => CARD_BY_ID[a.cardId].cost - CARD_BY_ID[b.cardId].cost);
+  plays.sort((a, b) => (CARD_BY_ID[a.cardId].cost - CARD_BY_ID[b.cardId].cost)
+    || (b.attack - a.attack));
   return plays[0];
 }
 
@@ -99,7 +103,8 @@ function render() {
   $('intent').textContent = mode === 'puzzle'
     ? '🧩 Puzzle: light 3 stations before your energy runs out'
     : `🎯 ${state.intent ? state.intent.text : 'Rival is regrouping'} — intent is always honest`;
-  $('log').innerHTML = state.log.slice(-3).map((e) => `<div>${e.text}</div>`).join('');
+  $('log').innerHTML = state.log.slice(-3).map((e) =>
+    `<div class="log-${e.side}">${e.side === 'player' ? 'YOU' : 'RIVAL'}: ${e.text}</div>`).join('');
   $('btn-undo').disabled = state.playsThisTurn.length === 0 || busy;
   $('btn-end').disabled = busy || !!state.winner;
   $('btn-end').textContent = mode === 'puzzle' ? 'CHECK PUZZLE ▶' : 'END TURN ▶';
@@ -129,8 +134,8 @@ function render() {
       <div class="lantern">🏮</div>
       <div class="sname">${meta.name}</div>
       <div class="srule">${meta.rule}</div>
-      <span class="guard">${st.owner ? (st.owner === 'player' ? '🏮 YOURS' : '🏮 RIVAL') : `🛡 GUARD ${st.guard}`}</span>
-      <div class="defender">${defender ? `${SUITS[defender.suit].icon} ${defender.name} ⚔${defender.power}` : '— unlit —'}</div>`;
+      <span class="guard">${st.owner ? (st.owner === 'player' ? '🏮 YOURS' : '🏮 RIVAL') : '🛡 UNLIT'} · GUARD ${st.guard}</span>
+      <div class="defender">${defender ? `Defender: ${SUITS[defender.suit].icon} ${defender.name} ⚔${defender.power}` : '— no defender —'}</div>`;
     el.addEventListener('click', () => onStation(i));
     wrap.appendChild(el);
   });
@@ -172,7 +177,8 @@ function onCard(id) {
   sfx.click();
   render();
   if (selected) {
-    const wins = legalPlays(state, 'player').filter((p) => p.cardId === id && p.wins)
+    const wins = legalPlays(state, 'player')
+      .filter((p) => p.cardId === id && p.wins && state.stations[p.station].owner !== 'player')
       .map((p) => STATIONS[p.station].name);
     hint(wins.length
       ? `${card.name} can LIGHT: ${wins.join(', ')}. Click a station!`
@@ -238,6 +244,7 @@ function onEndTurn() {
 function showModal(html) {
   $('modal-card').innerHTML = html;
   $('modal').hidden = false;
+  $('modal-card').querySelector('button')?.focus();
 }
 function hideModal() { $('modal').hidden = true; }
 
@@ -341,7 +348,7 @@ function showHelp() {
     its 🎯 intent is always honest · both decks come from the same 24-card pool.</div>
     <p>Modes: <b>Duel</b> vs Spark/Flame/Aurora AI · <b>Draft</b> 1-of-3 into your deck ·
     <b>Daily Puzzle</b> (same seed for everyone today) · <b>36-Card Ledger</b>.</p>
-    <p>Keys: 1–7 pick card · E end turn · U undo · M sound.</p>
+    <p>Keys: 1–7 pick card · E end turn · U undo · M sound · Esc close dialog.</p>
     <div class="modal-actions"><button class="btn primary big" id="m-close">▶ Play</button></div>`);
   $('m-close').onclick = hideModal;
 }
@@ -443,22 +450,28 @@ $('btn-collection').onclick = showCollection;
 $('btn-help').onclick = showHelp;
 $('btn-end').onclick = onEndTurn;
 $('btn-undo').onclick = () => {
+  if (busy || state.winner || !$('modal').hidden) return;
   if (undoPlay(state)) { selected = null; render(); hint('Undone. No cost, no shame — plan the better line.'); }
 };
 $('btn-sound').onclick = () => {
   setMuted(!isMuted());
   $('btn-sound').textContent = isMuted() ? '🔇' : '🔊';
+  $('btn-sound').setAttribute('aria-pressed', String(isMuted()));
 };
 $('ai-level').onchange = () => startDuel();
 $('modal').addEventListener('click', (e) => { if (e.target.id === 'modal') hideModal(); });
 addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'Escape') { hideModal(); return; }
+  // While a dialog is open, game keys must not act on the board behind it.
+  if (!$('modal').hidden) return;
+  if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
   if (e.key >= '1' && e.key <= '7') {
     const id = state.player.hand[Number(e.key) - 1];
     if (id) onCard(id);
   } else if (e.key === 'e' || e.key === 'E') onEndTurn();
   else if (e.key === 'u' || e.key === 'U') $('btn-undo').click();
   else if (e.key === 'm' || e.key === 'M') $('btn-sound').click();
-  else if (e.key === 'Escape') hideModal();
 });
 
 drawSky();
